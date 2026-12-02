@@ -31,8 +31,8 @@ fn travel(path: &[usize]) -> u64 {
 }
 
 fn distance(from: usize, to: usize) -> u64 {
-    match (to + 6 - from) % 6 {
-        0 => 6, // same color: go around once
+    match (to + COLORS.len() - from) % COLORS.len() {
+        0 => COLORS.len() as u64, // same color: go around once
         steps => steps as u64,
     }
 }

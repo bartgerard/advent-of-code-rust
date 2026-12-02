@@ -1,0 +1,1000 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rust From Zero</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: sticky chapter rail on the left, one reading column; collapses to a top bar on phones. */
+:root {
+  --paper: #f4f6f3; --surface: #ffffff; --ink: #1a2028; --muted: #59636e; --line: #d9ded8;
+  --accent: #1b6c63; --accent-soft: #dcefeb; --oxide: #9c431c; --oxide-soft: #f7e6dc;
+  --code-bg: #eceee9; --code-ink: #222a33;
+  --k: #8a2f8f; --s: #2f7a2a; --c: #7c8590; --n: #a3551a; --t: #1d5f9e; --m: #b0330f; --l: #6a4fb3; --a: #6b7480;
+  --f-display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #111519; --surface: #181d22; --ink: #e3e7e2; --muted: #9aa4ae; --line: #2a3239;
+  --accent: #5fc4b5; --accent-soft: #173430; --oxide: #e8936a; --oxide-soft: #3a2219;
+  --code-bg: #0c0f12; --code-ink: #d8dde2;
+  --k: #d58ee0; --s: #9ccf7f; --c: #6f7983; --n: #e9a46b; --t: #7fb6ec; --m: #f08a6c; --l: #b9a2f2; --a: #8b95a0;
+  color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --paper: #111519; --surface: #181d22; --ink: #e3e7e2; --muted: #9aa4ae; --line: #2a3239;
+  --accent: #5fc4b5; --accent-soft: #173430; --oxide: #e8936a; --oxide-soft: #3a2219;
+  --code-bg: #0c0f12; --code-ink: #d8dde2;
+  --k: #d58ee0; --s: #9ccf7f; --c: #6f7983; --n: #e9a46b; --t: #7fb6ec; --m: #f08a6c; --l: #b9a2f2; --a: #8b95a0;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { background: var(--paper); color: var(--ink); font: 16px/1.65 var(--f-body); }
+.shell { display: grid; grid-template-columns: 270px minmax(0, 1fr); max-width: 1180px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); gap: 48px; }
+
+/* rail */
+.rail { position: sticky; top: env(safe-area-inset-top, 0px); align-self: start; max-height: 100vh; overflow-y: auto; padding-block: 32px; }
+.brand { font: 800 1.35rem/1.1 var(--f-display); letter-spacing: -0.02em; margin: 0 0 4px; }
+.brand a { color: inherit; text-decoration: none; }
+.progress { font-size: .82rem; color: var(--muted); margin: 0 0 8px; font-variant-numeric: tabular-nums; }
+.bar { height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; margin-bottom: 24px; }
+.bar span { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+.rail h3 { font: 600 .72rem/1 var(--f-body); text-transform: uppercase; letter-spacing: .09em; color: var(--muted); margin: 20px 0 8px; }
+.rail ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
+.rail a.ch { display: grid; grid-template-columns: 26px 1fr 14px; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 6px;
+  color: var(--ink); text-decoration: none; font-size: .9rem; line-height: 1.3; }
+.rail a.ch:hover { background: var(--accent-soft); }
+.rail a.ch.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.rail .num { font: 500 .75rem var(--f-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.rail .tick { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--line); }
+.rail a.ch.done .tick { background: var(--accent); border-color: var(--accent); }
+.menu-btn { display: none; }
+
+/* main */
+main { min-width: 0; padding-block: 32px 96px; }
+.hero { padding: 24px 0 40px; border-bottom: 1px solid var(--line); margin-bottom: 16px; }
+.eyebrow { font: 600 .75rem var(--f-body); text-transform: uppercase; letter-spacing: .1em; color: var(--accent); margin: 0 0 12px; }
+.hero h1 { font: 800 clamp(2.4rem, 6vw, 4rem)/1 var(--f-display); letter-spacing: -0.035em; margin: 0 0 18px; text-wrap: balance; }
+.hero p.lede { font-size: 1.12rem; max-width: 60ch; color: var(--muted); margin: 0 0 28px; }
+.rustc { background: var(--code-bg); border-radius: 10px; padding: 16px 18px; font: .82rem/1.55 var(--f-mono); color: var(--code-ink); overflow-x: auto; max-width: 680px; white-space: pre; }
+.rustc .e { color: var(--m); font-weight: 600; } .rustc .b { color: var(--t); } .rustc .h { color: var(--s); }
+.how { display: flex; flex-wrap: wrap; gap: 10px 24px; margin-top: 24px; font-size: .9rem; color: var(--muted); }
+.how b { color: var(--ink); font-weight: 600; }
+
+.part { margin-top: 64px; }
+.part-label { font: 600 .75rem var(--f-body); text-transform: uppercase; letter-spacing: .1em; color: var(--muted); border-top: 2px solid var(--ink); padding-top: 10px; display: flex; justify-content: space-between; }
+section.chapter { padding-top: 40px; scroll-margin-top: 16px; }
+.chapter header { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 8px; }
+.chapter .cnum { font: 600 .9rem var(--f-mono); color: var(--accent); }
+.chapter h2 { font: 700 clamp(1.6rem, 3.4vw, 2.1rem)/1.15 var(--f-display); letter-spacing: -0.02em; margin: 0; text-wrap: balance; flex: 1 1 auto; }
+.chapter h4 { font: 700 1.05rem/1.3 var(--f-display); margin: 28px 0 6px; }
+.chapter p, .chapter li { max-width: 68ch; }
+.chapter ul { padding-left: 1.2em; }
+.chapter li { margin: 4px 0; }
+code { font-family: var(--f-mono); font-size: .88em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; color: var(--code-ink); }
+pre { background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto; margin: 14px 0; max-width: 760px; }
+pre code { background: none; padding: 0; font-size: .84rem; line-height: 1.6; display: block; white-space: pre; }
+.tk-k { color: var(--k); font-weight: 600; } .tk-s { color: var(--s); } .tk-c { color: var(--c); font-style: italic; }
+.tk-n { color: var(--n); } .tk-t { color: var(--t); } .tk-m { color: var(--m); font-weight: 600; } .tk-l { color: var(--l); } .tk-a { color: var(--a); }
+
+.quirk { border-left: 3px solid var(--oxide); background: var(--oxide-soft); border-radius: 0 8px 8px 0; padding: 12px 16px; margin: 18px 0; max-width: 760px; }
+.quirk > strong:first-child { display: block; font: 700 .72rem var(--f-body); text-transform: uppercase; letter-spacing: .09em; color: var(--oxide); margin-bottom: 4px; }
+.quirk p { margin: 4px 0; } .quirk pre { background: var(--surface); }
+.rule { font-weight: 500; border-top: 1px dashed var(--line); padding-top: 12px; margin-top: 20px; }
+.rule::before { content: "Rule of thumb  "; font: 700 .72rem var(--f-body); text-transform: uppercase; letter-spacing: .09em; color: var(--accent); }
+
+details.quiz { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 0 16px; margin: 22px 0 8px; max-width: 760px; }
+details.quiz summary { cursor: pointer; padding: 12px 0; font-weight: 600; list-style: none; display: flex; gap: 10px; align-items: center; }
+details.quiz summary::-webkit-details-marker { display: none; }
+details.quiz summary::before { content: "?"; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: var(--surface); font: 700 .8rem var(--f-mono); flex: none; }
+details.quiz[open] summary { border-bottom: 1px solid var(--line); }
+details.quiz .ans { padding: 6px 0 12px; }
+details.quiz pre { background: var(--code-bg); }
+
+.done-toggle { display: inline-flex; align-items: center; gap: 8px; font-size: .85rem; color: var(--muted); cursor: pointer; user-select: none; }
+.done-toggle input { accent-color: var(--accent); width: 16px; height: 16px; }
+
+table.cheat { border-collapse: collapse; width: 100%; font-size: .9rem; }
+.table-wrap { overflow-x: auto; max-width: 860px; margin: 16px 0; }
+table.cheat th, table.cheat td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.cheat th { font: 600 .75rem var(--f-body); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+table.cheat td:first-child { white-space: nowrap; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+@media (max-width: 900px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .rail { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--paper); max-height: none; padding-block: 10px; border-bottom: 1px solid var(--line); overflow: visible; }
+  body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--paper); }
+  .rail-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .brand { font-size: 1.1rem; margin: 0; }
+  .progress { margin: 0; }
+  .bar { margin: 8px 0 0; }
+  .menu-btn { display: inline-block; font: 600 .85rem var(--f-body); background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  .rail nav { display: none; max-height: 65vh; overflow-y: auto; padding-bottom: 8px; }
+  .rail.open nav { display: block; }
+  section.chapter { scroll-margin-top: 90px; }
+}
+</style>
+
+<div class="shell">
+  <aside class="rail" id="rail">
+    <div class="rail-top">
+      <div>
+        <p class="brand"><a href="#top">Rust From Zero</a></p>
+        <p class="progress" id="progressText">0 of 22 chapters done</p>
+      </div>
+      <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="chapterNav">Chapters</button>
+    </div>
+    <div class="bar"><span id="progressBar"></span></div>
+    <nav id="chapterNav" aria-label="Chapters"></nav>
+  </aside>
+
+  <main id="top">
+    <div class="hero">
+      <p class="eyebrow">A step-by-step course · Rust 2024 edition</p>
+      <h1>Learn Rust by arguing with the compiler</h1>
+      <p class="lede">22 short chapters, from <code>cargo new</code> to threads and macros. Every chapter has runnable examples, the quirks that trip people up, and a quiz to check yourself. Read in order: each chapter uses only what came before.</p>
+<div class="rustc" aria-label="Example compiler error"><span class="e">error[E0382]</span>: borrow of moved value: `s1`
+ <span class="b">--></span> src/main.rs:4:15
+  <span class="b">|</span>
+<span class="b">2 |</span>     let s1 = String::from("hi");
+  <span class="b">|</span>         -- move occurs because `s1` has type `String`
+<span class="b">3 |</span>     let s2 = s1;
+  <span class="b">|</span>              -- value moved here
+<span class="b">4 |</span>     println!("{s1}");
+  <span class="b">|</span>               <span class="e">^^^^</span> value borrowed here after move
+  <span class="b">|</span>
+<span class="h">help</span>: consider cloning the value: `s1.clone()`</div>
+      <p class="how"><span><b>By chapter 6</b> you will know exactly why this fails.</span><span><b>Try code</b> at <a href="https://play.rust-lang.org" target="_blank" rel="noopener">play.rust-lang.org</a> or with <code>cargo run</code>.</span></p>
+    </div>
+
+    <!-- ================= PART I ================= -->
+    <div class="part" data-part="Foundations"><div class="part-label"><span>Part I · Foundations</span><span>Chapters 1–5</span></div>
+
+    <section class="chapter" id="cargo" data-title="Cargo and hello world">
+      <header><span class="cnum">01</span><h2>Cargo and hello world</h2></header>
+      <p>Cargo is Rust's build tool, package manager and test runner in one. You rarely call the compiler <code>rustc</code> directly.</p>
+<pre><code class="rs">cargo new hello        // creates Cargo.toml and src/main.rs
+cargo run              // build (debug) and run
+cargo run --release    // optimised build, much faster
+cargo test             // run all tests
+cargo clippy           // linter with idiom suggestions
+cargo fmt              // format the code</code></pre>
+<pre><code class="rs">fn main() {
+    let name = "Rust";
+    println!("Hello, {name}!");      // inline variable
+    println!("{} + {} = {}", 1, 2, 3); // positional
+    println!("{:?}", vec![1, 2, 3]);  // debug format: [1, 2, 3]
+    println!("{:>5}|{:&lt;5}|", 42, 7);   // padding:    42|7    |
+}</code></pre>
+      <p>Dependencies go in <code>Cargo.toml</code> under <code>[dependencies]</code>. <code>cargo add itertools</code> adds one for you.</p>
+      <div class="quirk"><strong>Quirk</strong><p>The <code>!</code> in <code>println!</code> means it is a macro, not a function. Chapter 21 explains why. For now: macros can take any number of arguments, and the compiler checks the format string.</p></div>
+      <details class="quiz"><summary>What does <code>{:?}</code> do that <code>{}</code> does not?</summary><div class="ans"><p><code>{}</code> uses the <code>Display</code> trait (human output). <code>{:?}</code> uses <code>Debug</code> (developer output). <code>Vec</code> implements <code>Debug</code> but not <code>Display</code>, so <code>println!("{}", vec![1])</code> does not compile. <code>{:#?}</code> pretty-prints over several lines.</p></div></details>
+      <label class="done-toggle"><input type="checkbox" data-done="cargo"> Mark chapter as done</label>
+    </section>
+
+    <section class="chapter" id="variables" data-title="Variables and mutability">
+      <header><span class="cnum">02</span><h2>Variables and mutability</h2></header>
+      <p>Variables are immutable by default. Add <code>mut</code> to allow changes.</p>
+<pre><code class="rs">let x = 5;
+// x = 6;          // error: cannot assign twice to immutable variable
+let mut y = 5;
+y += 1;            // fine
+
+const MAX_POINTS: u32 = 100_000;  // compile-time constant, type required
+static GREETING: &amp;str = "hi";     // one fixed memory location</code></pre>
+      <h4>Shadowing</h4>
+      <p>A new <code>let</code> with the same name creates a new variable. It can even change the type.</p>
+<pre><code class="rs">let input = "42";
+let input: i32 = input.parse().unwrap(); // same name, new type
+let input = input * 2;                    // still immutable</code></pre>
+      <div class="quirk"><strong>Quirk</strong><p>Shadowing is idiomatic in Rust, where most languages warn against it. Use it when you transform a value step by step and never need the old version.</p></div>
+      <p class="rule">Start with <code>let</code>. Add <code>mut</code> only when the compiler asks for it.</p>
+      <details class="quiz"><summary>Does this compile? <code>let x = 1; { let x = x + 1; } println!("{x}");</code></summary><div class="ans"><p>Yes, and it prints <code>1</code>. The inner <code>x</code> shadows the outer one only inside the block.</p></div></details>
+      <label class="done-toggle"><input type="checkbox" data-done="variables"> Mark chapter as done</label>
+    </section>
+
+    <section class="chapter" id="types" data-title="Types and numbers">
+      <header><span class="cnum">03</span><h2>Types and numbers</h2></header>
+      <p>Rust is statically typed with strong inference. You write types on function signatures and let the compiler figure out most locals.</p>
+<pre><code class="rs">let a: i32 = -5;      // signed: i8 i16 i32 i64 i128 isize
+let b: u64 = 5;       // unsigned: u8 u16 u32 u64 u128 usize
+let c = 2.5;          // f64 by default (also f32)
+let d = true;         // bool
+let e = 'é';          // char: one Unicode scalar, 4 bytes
+let t = (1, "two", 3.0);  // tuple
+let (x, y, z) = t;        // destructure
+let first = t.0;          // field access
+let arr = [0u8; 5];       // array: fixed length, [0, 0, 0, 0, 0]
+let unit = ();            // the empty tuple, "no value"</code></pre>
+      <p>Integer literals default to <code>i32</code>. Indexes and lengths are always <code>usize</code>.</p>
+      <h4>No implicit conversions</h4>
+<pre><code class="rs">let small: u8 = 10;
+let big: u64 = 1000;
+// let sum = small + big;          // error: mismatched types
+let sum = small as u64 + big;      // `as` casts, may lose data
+let safe = u8::try_from(big);      // Err(..): 1000 does not fit in u8
+let wide: u64 = small.into();      // lossless conversion</code></pre>
+      <div class="quirk"><strong>Quirk · overflow</strong><p>Integer overflow panics in debug builds and wraps silently in release builds. Pick the behaviour you want explicitly:</p>
+<pre><code class="rs">let x: u8 = 255;
+x.checked_add(1);     // None
+x.wrapping_add(1);    // 0
+x.saturating_add(1);  // 255
+let i: usize = 0;
+// i - 1              // panic in debug: attempt to subtract with overflow
+i.checked_sub(1);     // None
+3usize.abs_diff(5);   // 2, no underflow</code></pre></div>
+      <div class="quirk"><strong>Quirk · <code>as</code> truncates</strong>
+<pre><code class="rs">let n: i32 = 300;
+n as u8          // 44 (keeps the low 8 bits)
+-1i32 as u32     // 4294967295
+3.9f64 as i32    // 3 (truncates toward zero)
+f64::NAN as i32  // 0 (float casts saturate)</code></pre></div>
+      <div class="quirk"><strong>Quirk · negative remainder</strong>
+<pre><code class="rs">-7 % 3                 // -1, sign follows the left side
+(-7i32).rem_euclid(3)  // 2, always non-negative: use for wrap-around
+-7i32.rem_euclid(3)    // -1 ! method calls bind tighter than unary minus</code></pre></div>
+      <details class="quiz"><summary>Why does <code>let v = vec![1, 2, 3]; let i: i32 = 1; v[i]</code> fail?</summary><div class="ans"><p>Slices are indexed by <code>usize</code>, and Rust never converts <code>i32</code> to <code>usize</code> for you. Write <code>v[i as usize]</code>, or better, make <code>i</code> a <code>usize</code> from the start.</p></div></details>
+      <label class="done-toggle"><input type="checkbox" data-done="types"> Mark chapter as done</label>
+    </section>
+
+    <section class="chapter" id="functions" data-title="Functions and expressions">
+      <header><span class="cnum">04</span><h2>Functions and expressions</h2></header>
+      <p>Parameter types and return types are always written out. Almost everything is an <em>expression</em> that produces a value, including blocks and <code>if</code>.</p>
+<pre><code class="rs">fn add(a: i32, b: i32) -> i32 {
+    a + b              // no semicolon: this is the return value
+}
+
+fn sign(n: i32) -> &amp;'static str {
+    if n &lt; 0 { return "negative"; }  // early return needs `return`
+    if n == 0 { "zero" } else { "positive" }
+}
+
+let y = {
+    let x = 3;
+    x * 2              // the block evaluates to 6
+};</code></pre>
+      <div class="quirk"><strong>Quirk · the semicolon matters</strong><p>A trailing semicolon turns an expression into a statement whose value is <code>()</code>.</p>
+<pre><code class="rs">fn double(x: i32) -> i32 {
+    x * 2;   // error: expected `i32`, found `()`
+}</code></pre></div>
+      <p>Rust has no default arguments, no overloading, and no variadic functions. Use different names, <code>Option</code> parameters, or a builder struct.</p>
+      <details class="quiz"><summary>What is the type of <code>let z = if true { 1 } else { "one" };</code>?</summary><div class="ans"><p>It has none: it does not compile. Both branches of an <code>if</code> expression must have the same type.</p></div></details>
+      <label class="done-toggle"><input type="checkbox" data-done="functions"> Mark chapter as done</label>
+    </section>
+
+    <section class="chapter" id="control-flow" data-title="Control flow">
+      <header><span class="cnum">05</span><h2>Control flow</h2></header>
+<pre><code class="rs">for i in 0..5 { }          // 0, 1, 2, 3, 4
+for i in 0..=5 { }         // 0 to 5 inclusive
+for i in (0..5).rev() { }  // 4 down to 0
+for i in (0..10).step_by(3) { }  // 0, 3, 6, 9
+
+let mut n = 3;
+while n > 0 { n -= 1; }
+
+let mut count = 0;
+let result = loop {        // `loop` can return a value
+    count += 1;
+    if count == 10 { break count * 2; }
+};                         // result == 20</code></pre>
+      <h4>Labels on nested loops</h4>
+<pre><code class="rs">'outer: for x in 0..10 {
+    for y in 0..10 {
+        if x * y == 42 { break 'outer; }
+        if y > x { continue 'outer; }
+    }
+}</code></pre>
+      <div class="quirk"><strong>Quirk</strong><p>There is no C-style <code>for (i = 0; i &lt; n; i++)</code> and no <code>++</code> operator. Iterate over a range or, better, over the collection itself (chapter 13).</p></div>
+      <details class="quiz"><summary>How many times does <code>for _ in 5..0 {}</code> run?</summary><div class="ans"><p>Zero. A range whose start is past its end is empty. To count down, use <code>(0..5).rev()</code>.</p></div></details>
+      <label class="done-toggle"><input type="checkbox" data-done="control-flow"> Mark chapter as done</label>
+    </section>
+    </div>
+
+    <!-- ================= PART II ================= -->
+    <div class="part" data-part="Ownership"><div class="part-label"><span>Part II · Ownership</span><span>Chapters 6–8</span></div>
+
+    <section class="chapter" id="ownership" data-title="Ownership and moves">
+      <header><span class="cnum">06</span><h2>Ownership and moves</h2></header>
+      <p>Rust has no garbage collector. Instead, three rules decide when memory is freed:</p>
+      <ul>
+        <li>Each value has exactly one <strong>owner</strong> (a variable).</li>
+        <li>Assigning or passing the value <strong>moves</strong> ownership; the old variable becomes unusable.</li>
+        <li>When the owner goes out of scope, the value is <strong>dropped</strong> (freed).</li>
+      </ul>
+<pre><code class="rs">let s1 = String::from("hi");
+let s2 = s1;              // ownership moves to s2
+// println!("{s1}");      // error[E0382]: borrow of moved value
+let s3 = s2.clone();      // explicit deep copy: both are usable
+
+fn consume(s: String) { } // takes ownership
+consume(s3);
+// s3 is gone here</code></pre>
+      <h4><code>Copy</code> types</h4>
+      <p>Small values that live entirely on the stack are copied instead of moved: integers, floats, <code>bool</code>, <code>char</code>, shared references <code>&amp;T</code>, and tuples or arrays of these.</p>
+<pre><code class="rs">let a = 5;
+let b = a;          // copy
+println!("{a} {b}"); // both fine</code></pre>
+      <h4>Drop runs automatically</h4>
+<pre><code class="rs">{
+    let file = std::fs::File::open("input.txt")?;
+    // use file
+}   // file is closed here, no `close()` needed</code></pre>
+      <div class="quirk"><strong>Quirk</strong><p>Returning a value moves it out to the caller, so returning owned data from a function is cheap and common. Nothing is copied: only the owner changes.</p></div>
+      <p class="rule">If you are writing <code>.clone()</code> to silence the compiler, check whether a borrow (next chapter) would do.</p>
+      <details class="quiz"><summary>Does this compile? <code>let v = vec![1]; let w = v; println!("{}", v.len());</code></summary><div class="ans"><p>No. <code>Vec</code> is not <code>Copy</code>, so <code>let w = v</code> moves it and <code>v</code> can no longer be used.</p></div></details>
+      <label class="done-toggle"><input type="checkbox" data-done="ownership"> Mark chapter as done</label>
+    </section>
+
+    <section class="chapter" id="borrowing" data-title="Borrowing and references">
+      <header><span class="cnum">07</span><h2>Borrowing and references</h2></header>
+      <p>A <strong>reference</strong> lets you use a value without taking ownership. The borrow checker enforces one rule at compile time:</p>
+      <p><strong>At any moment you can have either many shared references <code>&amp;T</code>, or exactly one mutable reference <code>&amp;mut T</code>. Never both.</strong></p>
+<pre><code class="rs">fn len(s: &amp;String) -> usize { s.len() }     // borrow to read
+fn shout(s: &amp;mut String) { s.push('!'); }    // borrow to change
+
+let mut s = String::from("hi");
+let n = len(&amp;s);       // s is still owned here
+shout(&amp;mut s);         // s is now "hi!"
+
+let r1 = &amp;s;
+let r2 = &amp;s;           // many readers: fine
+println!("{r1} {r2}"); // last use of r1, r2
+let r3 = &amp;mut s;       // fine: r1 and r2 are no longer used
+r3.push('?');</code></pre>
+      <div class="quirk"><strong>Quirk · borrows end at last use</strong><p>A borrow lasts until its last use, not until the end of the block. That is why <code>r3</code> above compiles.</p></div>
+      <div class="quirk"><strong>Quirk · mutating while iterating</strong>
+<pre><code class="rs">let mut v = vec![1, 2, 3];
+for x in &amp;v {
+    // v.push(*x);   // error: cannot borrow `v` as mutable
+}                    // because it is also borrowed as immutable
+let extra: Vec&lt;i32> = v.iter().map(|x| x * 10).collect();
+v.extend(extra);     // collect first, then mutate</code></pre></div>
+      <p>Use <code>*</code> to read or write through a reference: <code>*count += 1</code>. Method calls and comparisons auto-dereference, so you rarely need it elsewhere.</p>
+      <p class="rule">Take <code>&amp;T</code> in parameters by default, <code>&amp;mut T</code> when the function changes the value, and <code>T</code> only when it needs to keep it.</p>
+      <details class="quiz"><summary>Why can't a function return <code>&amp;String</code> to a <code>String</code> it created inside?</summary><div class="ans"><p>The local <code>String</code> is dropped when the function returns, so the reference would dangle. The compiler rejects it. Return the <code>String</code> itself and move ownership to the caller.</p></div></details>
+      <label class="done-toggle"><input type="checkbox" data-done="borrowing"> Mark chapter as done</label>
+    </section>
+
+    <section class="chapter" id="strings" data-title="Strings and slices">
+      <header><span class="cnum">08</span><h2>Strings and slices</h2></header>
+      <p>Rust has two main string types:</p>
+      <ul>
+        <li><code>String</code>: owned, growable, heap-allocated.</li>
+        <li><code>&amp;str</code>: a borrowed view into string data. String literals are <code>&amp;'static str</code>.</li>
+      </ul>
+<pre><code class="rs">let owned: String = String::from("hello");
+let view: &amp;str = &amp;owned[1..3];        // "el"
+let lit: &amp;str = "hello";
+let back: String = lit.to_string();   // or .to_owned() or String::from
+
+fn greet(name: &amp;str) { }   // accepts &amp;String and &amp;str
+greet(&amp;owned);              // &amp;String coerces to &amp;str
+greet("Bob");</code></pre>
+      <p>The same pattern exists for arrays: <code>Vec&lt;T></code> is owned, <code>&amp;[T]</code> is a slice. Take <code>&amp;[T]</code> in parameters.</p>
+      <div class="quirk"><strong>Quirk · strings are UTF-8 bytes</strong>
+<pre><code class="rs">let s = "héllo";
+s.len()              // 6: bytes, not characters
+s.chars().count()    // 5
+// s[0]              // error: `str` cannot be indexed by integer
+// &amp;s[0..2]          // panics: byte 2 is inside 'é'
+s.chars().nth(1)     // Some('é')
+s.as_bytes()[0]      // b'h' (104): fine for ASCII input</code></pre></div>
+      <div class="quirk"><strong>Quirk · <code>+</code> consumes the left side</strong>
+<pre><code class="rs">let a = String::from("a");
+let b = String::from("b");
+let ab = a + &amp;b;              // a is moved, b is borrowed
+let abc = format!("{ab}{b}c"); // clearer, moves nothing</code></pre></div>
+      <h4>Everyday parsing</h4>
+<pre><code class="rs">let line = "move 3 from 1 to 2";
+let words: Vec&lt;&amp;str> = line.split_whitespace().collect();
+let (key, value) = "x=10".split_once('=').unwrap();
+let n: u32 = value.parse().unwrap();
+let d = '7'.to_digit(10);              // Some(7)
+for line in input.lines() { }          // handles \n and \r\n
+let trimmed = "  hi \n".trim();        // "hi"</code></pre>
+      <details class="quiz"><summary>A function only reads text. Should it take <code>String</code>, <code>&amp;String</code> or <code>&amp;str</code>?</summary><div class="ans"><p><code>&amp;str</code>. It accepts literals, slices and <code>&amp;String</code> (through deref coercion). <code>&amp;String</code> works only for <code>String</code>, and <code>String</code> forces callers to give up ownership. Clippy flags <code>&amp;String</code> parameters.</p></div></details>
+      <label class="done-toggle"><input type="checkbox" data-done="strings"> Mark chapter as done</label>
+    </section>
+    </div>
+
+    <!-- ================= PART III ================= -->
+    <div class="part" data-part="Modeling data"><div class="part-label"><span>Part III · Modeling data</span><span>Chapters 9–12</span></div>
+
+    <section class="chapter" id="structs" data-title="Structs and methods">
+      <header><span class="cnum">09</span><h2>Structs and methods</h2></header>
+<pre><code class="rs">#[derive(Debug, Clone, Copy, PartialEq)]
+struct Point { x: i64, y: i64 }
+
+struct Meters(f64);        // tuple struct: a named wrapper, "newtype"
+struct Marker;             // unit struct, no fields
+
+impl Point {
+    const ORIGIN: Point = Point { x: 0, y: 0 };
+
+    fn new(x: i64, y: i64) -> Self { Self { x, y } } // field shorthand
+    fn manhattan(&amp;self) -> i64 { self.x.abs() + self.y.abs() }
+    fn shift(&amp;mut self, dx: i64) { self.x += dx; }
+    fn into_tuple(self) -> (i64, i64) { (self.x, self.y) } // consumes
+}
+
+let mut p = Point::new(3, -4);  // associated function: Type::name
+p.shift(1);                     // method: value.name
+let d = p.manhattan();          // 8
+let q = Point { y: 10, ..p };   // struct update: copy the other fields</code></pre>
+      <p>The receiver tells you what a method does with the value: <code>&amp;self</code> reads, <code>&amp;mut self</code> changes, <code>self</code> consumes.</p>
+      <div class="quirk"><strong>Quirk</strong><p>Rust has no constructors and no inheritance. <code>new</code> is a naming convention, not a keyword. Share behaviour with traits (chapter 14) and reuse data by composition.</p></div>
+      <div class="quirk"><strong>Quirk · mutability belongs to the binding</strong><p>You cannot mark a single field <code>mut</code>. A struct is either mutable through <code>let mut p</code> or <code>&amp;mut p</code>, or not at all.</p></div>
+      <details class="quiz"><summary>What does <code>#[derive(Debug, Clone, Copy, PartialEq)]</code> give you?</summary><div class="ans"><p>Generated implementations: <code>{:?}</code> printing, <code>.clone()</code>, implicit copying on assignment instead of moving, and <code>==</code>. <code>Copy</code> only works if every field is <code>Copy</code>.</p></div></details>
+      <label class="done-toggle"><input type="checkbox" data-done="structs"> Mark chapter as done</label>
+    </section>
+
+    <section class="chapter" id="enums" data-title="Enums and pattern matching">
+      <header><span class="cnum">10</span><h2>Enums and pattern matching</h2></header>
+      <p>Rust enums are sum types: each variant can carry its own data. Combined with <code>match</code>, they replace null checks, class hierarchies and many flags.</p>
+<pre><code class="rs">enum Shape {
+    Circle { r: f64 },
+    Rect(f64, f64),
+    Empty,
+}
+
+fn area(s: &amp;Shape) -> f64 {
+    match s {
+        Shape::Circle { r } => std::f64::consts::PI * r * r,
+        Shape::Rect(w, h) => w * h,
+        Shape::Empty => 0.0,
+    }   // must cover every variant, or it does not compile
+}</code></pre>
+      <h4><code>Option</code>: Rust has no null</h4>
+<pre><code class="rs">enum Option&lt;T> { Some(T), None }   // from the standard library
+
+let v = vec![10, 20];
+match v.get(5) {
+    Some(x) => println!("got {x}"),
+    None => println!("out of bounds"),
+}
+v.get(0).copied().unwrap_or(0);    // 10</code></pre>
+      <h4>Patterns everywhere</h4>
+<pre><code class="rs">match n {
+    0 => "zero",
+    1 | 2 => "small",                // or
+    3..=9 => "digit",                // range
+    x if x % 2 == 0 => "big even",   // guard
+    _ => "big odd",                  // catch-all
+};
+
+if let Some(x) = v.first() { }       // one pattern, ignore the rest
+let Some(x) = v.first() else { return; }; // let-else: bind or bail out
+while let Some(top) = stack.pop() { }
+
+match v.as_slice() {                 // slice patterns
+    [] => "empty",
+    [only] => "one",
+    [first, .., last] => "many",
+};
+let is_vowel = matches!(c, 'a' | 'e' | 'i' | 'o' | 'u');</code></pre>
+      <div class="quirk"><strong>Quirk · <code>match</code> is an expression</strong><p>Every arm must produce the same type, and you can assign the result directly: <code>let label = match n { .. };</code></p></div>
+      <p class="rule">Model states as enum variants so the compiler forces you to handle each one. Reach for <code>if let</code> or <code>let-else</code> when only one case matters.</p>
+      <details class="quiz"><summary>You add a <code>Triangle</code> variant to <code>Shape</code>. What happens to <code>area</code>?</summary><div class="ans"><p>It stops compiling: <code>non-exhaustive patterns: Shape::Triangle not covered</code>. The compiler points at every <code>match</code> you need to update. A <code>_ =></code> arm would hide this, so avoid catch-alls on your own enums.</p></div></details>
+      <label class="done-toggle"><input type="checkbox" data-done="enums"> Mark chapter as done</label>
+    </section>
+
+    <section class="chapter" id="errors" data-title="Error handling">
+      <header><span class="cnum">11</span><h2>Error handling</h2></header>
+      <p>Rust has no exceptions. Functions that can fail return <code>Result&lt;T, E></code>; bugs and impossible states <code>panic!</code>.</p>
+<pre><code class="rs">enum Result&lt;T, E> { Ok(T), Err(E) }   // from the standard library
+
+fn parse_pair(s: &amp;str) -> Result&lt;(i32, i32), String> {
+    let (a, b) = s.split_once(',').ok_or("missing comma")?;
+    let a = a.parse::&lt;i32>().map_err(|e| e.to_string())?;
+    let b = b.parse::&lt;i32>().map_err(|e| e.to_string())?;
+    Ok((a, b))
+}</code></pre>
+      <p>The <code>?</code> operator returns the error early, or unwraps the <code>Ok</code> value. It works on <code>Option</code> too, inside functions that return <code>Option</code>.</p>
+<pre><code class="rs">fn first_even_doubled(v: &amp;[i32]) -> Option&lt;i32> {
+    let x = v.iter().find(|x| *x % 2 == 0)?;
+    Some(x * 2)
+}
+
+"42".parse::&lt;i32>().unwrap();          // panics on error
+"42".parse::&lt;i32>().expect("a number"); // panics with your message
+"x".parse::&lt;i32>().unwrap_or(0);        // fallback value
+"x".parse::&lt;i32>().ok();                // Result -> Option</code></pre>
+      <p><code>main</code> can return a <code>Result</code> too, which lets you use <code>?</code> at the top level:</p>
+<pre><code class="rs">fn main() -> Result&lt;(), Box&lt;dyn std::error::Error>> {
+    let text = std::fs::read_to_string("input.txt")?;
+    Ok(())
+}</code></pre>
+      <div class="quirk"><strong>Quirk</strong><p><code>?</code> converts the error with <code>From</code>, so a function returning <code>Box&lt;dyn Error></code> accepts any error type. Applications often use the <code>anyhow</code> crate, libraries <code>thiserror</code>.</p></div>
+      <p class="rule"><code>unwrap</code> is fine in puzzle code and tests when input is trusted. Prefer <code>expect("why it can't fail")</code> so a panic tells you what broke.</p>
+      <details class="quiz"><summary>Can you use <code>?</code> on a <code>Result</code> inside a function that returns <code>Option</code>?</summary><div class="ans"><p>Not directly. Convert first: <code>result.ok()?</code> turns the <code>Result</code> into an <code>Option</code>, then <code>?</code> works.</p></div></details>
+      <label class="done-toggle"><input type="checkbox" data-done="errors"> Mark chapter as done</label>
+    </section>
+
+    <section class="chapter" id="collections" data-title="Collections">
+      <header><span class="cnum">12</span><h2>Collections</h2></header>
+<pre><code class="rs">use std::collections::{HashMap, HashSet, VecDeque, BTreeMap, BinaryHeap};
+
+let mut v = vec![3, 1, 2];
+v.push(4);
+v.sort();                  // [1, 2, 3, 4]
+v.dedup();                 // remove consecutive duplicates
+v.contains(&amp;3);            // true
+v.get(10);                 // None
+// v[10]                   // panic: index out of bounds
+
+let mut counts: HashMap&lt;char, usize> = HashMap::new();
+for c in "hello".chars() {
+    *counts.entry(c).or_insert(0) += 1;   // the entry API
+}
+counts.get(&amp;'l');          // Some(2)
+
+let seen: HashSet&lt;i32> = [1, 2, 2, 3].into_iter().collect();  // {1, 2, 3}
+
+let mut queue = VecDeque::new();   // BFS queue
+queue.push_back(1);
+queue.pop_front();
+
+let mut heap = BinaryHeap::new();  // max-heap
+heap.push(std::cmp::Reverse(5));    // Reverse turns it into a min-heap</code></pre>
+      <div class="quirk"><strong>Quirk · floats cannot be sorted with <code>sort()</code></strong><p><code>f64</code> is not <code>Ord</code> because of <code>NaN</code>, and it can't be a <code>HashMap</code> key either.</p>
+<pre><code class="rs">let mut f = vec![2.5, 1.0];
+// f.sort();                       // error: `f64: Ord` is not satisfied
+f.sort_by(|a, b| a.total_cmp(b));  // works</code></pre></div>
+      <div class="quirk"><strong>Quirk · <code>HashMap</code> order is random</strong><p>Iteration order changes between runs. Use <code>BTreeMap</code> when you need sorted keys or a stable output.</p></div>
+      <details class="quiz"><summary>How do you sort a <code>Vec</code> of points by y, then x, descending?</summary><div class="ans"><pre><code class="rs">pts.sort_by_key(|p| std::cmp::Reverse((p.y, p.x)));</code></pre><p>Tuples compare field by field, so a key tuple gives you multi-level sorting.</p></div></details>
+      <label class="done-toggle"><input type="checkbox" data-done="collections"> Mark chapter as done</label>
+    </section>
+    </div>
+
+    <!-- ================= PART IV ================= -->
+    <div class="part" data-part="Abstraction"><div class="part-label"><span>Part IV · Abstraction</span><span>Chapters 13–18</span></div>
+
+    <section class="chapter" id="iterators" data-title="Closures and iterators">
+      <header><span class="cnum">13</span><h2>Closures and iterators</h2></header>
+      <p>A closure is an anonymous function that can capture variables from its scope: <code>|x| x + offset</code>.</p>
+<pre><code class="rs">let offset = 10;
+let add = |x: i32| x + offset;    // borrows offset
+let mut total = 0;
+let mut acc = |x: i32| total += x; // borrows total mutably
+let owned = String::from("hi");
+let f = move || owned.len();       // takes ownership of owned</code></pre>
+      <h4>Three ways to iterate</h4>
+<pre><code class="rs">let v = vec![1, 2, 3];
+for x in v.iter() { }       // x: &amp;i32, same as `for x in &amp;v`
+for x in v.iter_mut() { }   // x: &amp;mut i32, needs `let mut v`
+for x in v.into_iter() { }  // x: i32, consumes v, same as `for x in v`</code></pre>
+      <h4>Adaptors and consumers</h4>
+<pre><code class="rs">let sum: i32 = v.iter().map(|x| x * x).sum();             // 14
+let evens: Vec&lt;i32> = v.iter().copied().filter(|x| x % 2 == 0).collect();
+let pos = v.iter().position(|&amp;x| x == 2);                  // Some(1)
+let max = v.iter().max();                                 // Some(&amp;3)
+let any = v.iter().any(|&amp;x| x > 2);                        // true
+let prod = v.iter().fold(1, |acc, x| acc * x);            // 6
+for (i, x) in v.iter().enumerate() { }
+for (a, b) in v.iter().zip(v.iter().skip(1)) { }          // neighbours
+for w in v.windows(2) { }                                 // [1,2], [2,3]
+for c in v.chunks(2) { }                                  // [1,2], [3]
+let words = text.lines().flat_map(|l| l.split(' '));
+let n = v.iter().filter(|&amp;&amp;x| x > 1).count();</code></pre>
+      <div class="quirk"><strong>Quirk · iterators are lazy</strong><p>Adaptors like <code>map</code> do nothing until a consumer (<code>collect</code>, <code>sum</code>, <code>for</code>, <code>count</code>) pulls values.</p>
+<pre><code class="rs">v.iter().map(|x| println!("{x}"));   // prints nothing, compiler warns
+v.iter().for_each(|x| println!("{x}")); // prints</code></pre></div>
+      <div class="quirk"><strong>Quirk · <code>collect</code> needs a target type</strong>
+<pre><code class="rs">let a: Vec&lt;_> = it.collect();          // annotate the binding
+let b = it.collect::&lt;Vec&lt;_>>();        // or use the "turbofish" ::&lt;>
+let s: String = chars.collect();        // chars into a String
+let m: HashMap&lt;_, _> = pairs.collect(); // (k, v) tuples into a map
+let r: Result&lt;Vec&lt;i32>, _> = strs.iter().map(|s| s.parse::&lt;i32>()).collect();
+                                        // stops at the first error</code></pre></div>
+      <div class="quirk"><strong>Quirk · <code>&amp;&amp;x</code> in filters</strong><p><code>iter()</code> yields <code>&amp;T</code>, and <code>filter</code> passes a reference to that, so the closure gets <code>&amp;&amp;T</code>. Pattern-match it away with <code>|&amp;&amp;x|</code>, or call <code>.copied()</code> first so items are plain values.</p></div>
+      <p class="rule">Prefer an iterator chain to an index loop. It avoids bounds checks and off-by-one bugs, and the compiler optimises it as well as a hand-written loop.</p>
+      <details class="quiz"><summary>What is the difference between <code>Fn</code>, <code>FnMut</code> and <code>FnOnce</code>?</summary><div class="ans"><p>They describe what a closure does with its captures. <code>Fn</code> only reads them and can be called many times. <code>FnMut</code> changes them, so calling it needs <code>&amp;mut</code>. <code>FnOnce</code> consumes them and can be called once. The compiler picks the most flexible trait the body allows.</p></div></details>
+      <label class="done-toggle"><input type="checkbox" data-done="iterators"> Mark chapter as done</label>
+    </section>
+
+    <section class="chapter" id="traits" data-title="Traits">
+      <header><span class="cnum">14</span><h2>Traits</h2></header>
+      <p>A trait defines behaviour that types can implement, like an interface. Traits can have default methods.</p>
+<pre><code class="rs">trait Describe {
+    fn name(&amp;self) -> String;
+    fn describe(&amp;self) -> String {          // default method
+        format!("This is {}", self.name())
+    }
+}
+
+struct Dog;
+impl Describe for Dog {
+    fn name(&amp;self) -> String { "a dog".into() }
+}</code></pre>
+      <h4>Standard traits you implement often</h4>
+<pre><code class="rs">use std::fmt;
+use std::str::FromStr;
+
+impl fmt::Display for Point {              // enables {} and .to_string()
+    fn fmt(&amp;self, f: &amp;mut fmt::Formatter) -> fmt::Result {
+        write!(f, "({}, {})", self.x, self.y)
+    }
+}
+
+impl FromStr for Point {                   // enables "3,4".parse::&lt;Point>()
+    type Err = String;
+    fn from_str(s: &amp;str) -> Result&lt;Self, Self::Err> {
+        let (x, y) = s.split_once(',').ok_or("no comma")?;
+        Ok(Point { x: x.parse().map_err(|_| "bad x")?, y: y.parse().map_err(|_| "bad y")? })
+    }
+}
+
+impl From&lt;(i64, i64)> for Point {          // enables Point::from((1, 2)) and .into()
+    fn from((x, y): (i64, i64)) -> Self { Point { x, y } }
+}</code></pre>
+      <p>Derivable traits: <code>Debug</code>, <code>Clone</code>, <code>Copy</code>, <code>PartialEq</code>, <code>Eq</code>, <code>Hash</code>, <code>PartialOrd</code>, <code>Ord</code>, <code>Default</code>. Derive <code>Eq + Hash</code> to use a type as a <code>HashMap</code> key, <code>Ord</code> to sort it.</p>
+      <div class="quirk"><strong>Quirk · the orphan rule</strong><p>You can implement a trait for a type only if you own the trait or the type. <code>impl Display for Vec&lt;i32></code> is rejected. Wrap the foreign type in a newtype: <code>struct Grid(Vec&lt;i32>);</code></p></div>
+      <div class="quirk"><strong>Quirk · traits must be in scope</strong><p>Trait methods only work after you import the trait. That is why <code>use itertools::Itertools;</code> makes <code>.sorted()</code> appear on every iterator.</p></div>
+      <details class="quiz"><summary>You implement <code>Display</code>. Do you also need to write <code>to_string</code>?</summary><div class="ans"><p>No. The standard library implements <code>ToString</code> for every type that implements <code>Display</code>, so <code>.to_string()</code> comes for free.</p></div></details>
+      <label class="done-toggle"><input type="checkbox" data-done="traits"> Mark chapter as done</label>
+    </section>
+
+    <section class="chapter" id="generics" data-title="Generics and dynamic dispatch">
+      <header><span class="cnum">15</span><h2>Generics and dynamic dispatch</h2></header>
+<pre><code class="rs">fn largest&lt;T: PartialOrd + Copy>(items: &amp;[T]) -> T {
+    let mut max = items[0];
+    for &amp;x in items { if x > max { max = x; } }
+    max
+}
+
+fn print_all&lt;T>(items: &amp;[T]) where T: std::fmt::Debug {  // `where` for long bounds
+    for i in items { println!("{i:?}"); }
+}
+
+struct Grid&lt;T> { cells: Vec&lt;T>, width: usize }
+impl&lt;T: Clone> Grid&lt;T> {
+    fn filled(value: T, width: usize, height: usize) -> Self {
+        Grid { cells: vec![value; width * height], width }
+    }
+}</code></pre>
+      <h4><code>impl Trait</code> shorthand</h4>
+<pre><code class="rs">fn total(xs: impl Iterator&lt;Item = u32>) -> u32 { xs.sum() }   // any iterator
+fn evens(limit: u32) -> impl Iterator&lt;Item = u32> {          // hide the concrete type
+    (0..limit).filter(|x| x % 2 == 0)
+}</code></pre>
+      <h4>Static vs dynamic dispatch</h4>
+<pre><code class="rs">let shapes: Vec&lt;Box&lt;dyn Describe>> = vec![Box::new(Dog), Box::new(Cat)];
+for s in &amp;shapes { println!("{}", s.describe()); }</code></pre>
+      <p>Generics are <strong>monomorphised</strong>: the compiler generates one copy per concrete type, so calls are as fast as hand-written code. <code>dyn Trait</code> uses a vtable at runtime and lets one collection hold different types.</p>
+      <div class="quirk"><strong>Quirk</strong><p>A function returning <code>impl Trait</code> must return one concrete type on every path. To return different types, return <code>Box&lt;dyn Trait></code>, or an enum.</p></div>
+      <p class="rule">Use generics or <code>impl Trait</code> by default. Use <code>dyn Trait</code> when you need a mixed collection.</p>
+      <details class="quiz"><summary>Why does <code>fn largest&lt;T>(items: &amp;[T]) -> T</code> fail without bounds?</summary><div class="ans"><p>The body uses <code>></code> and copies values out of the slice. Without <code>PartialOrd</code> and <code>Copy</code>, the compiler cannot assume <code>T</code> supports either. Rust checks generic bodies against their bounds, not against each call.</p></div></details>
+      <label class="done-toggle"><input type="checkbox" data-done="generics"> Mark chapter as done</label>
+    </section>
+
+    <section class="chapter" id="lifetimes" data-title="Lifetimes">
+      <header><span class="cnum">16</span><h2>Lifetimes</h2></header>
+      <p>A lifetime names how long a reference stays valid. Most of the time the compiler infers them. You write them when a function returns a reference and the compiler can't tell which input it came from.</p>
+<pre><code class="rs">// error: missing lifetime specifier
+// fn longest(a: &amp;str, b: &amp;str) -> &amp;str
+
+fn longest&lt;'a>(a: &amp;'a str, b: &amp;'a str) -> &amp;'a str {
+    if a.len() >= b.len() { a } else { b }
+}   // the result lives as long as the shorter of a and b</code></pre>
+      <h4>Elision: when you can skip them</h4>
+      <ul>
+        <li>One reference parameter: the output gets its lifetime. <code>fn first(s: &amp;str) -> &amp;str</code></li>
+        <li>A method with <code>&amp;self</code>: the output gets the lifetime of <code>self</code>.</li>
+      </ul>
+      <h4>Structs that borrow</h4>
+<pre><code class="rs">struct Parser&lt;'a> { input: &amp;'a str, pos: usize }
+
+impl&lt;'a> Parser&lt;'a> {
+    fn next_word(&amp;mut self) -> &amp;'a str {    // borrowed from input, not from self
+        let input: &amp;'a str = self.input;   // copy the reference out of self
+        let rest = &amp;input[self.pos..];
+        let end = rest.find(' ').unwrap_or(rest.len());
+        self.pos += end + 1;
+        &amp;rest[..end]
+    }
+}</code></pre>
+      <div class="quirk"><strong>Quirk · <code>'static</code></strong><p><code>&amp;'static str</code> means the data lives for the whole program, like a string literal. The bound <code>T: 'static</code> means something weaker: <code>T</code> holds no short-lived borrows. An owned <code>String</code> satisfies <code>'static</code>.</p></div>
+      <p class="rule">Lifetimes never change how long a value lives. They only describe it so the compiler can check your references.</p>
+      <details class="quiz"><summary>Why can't you store <code>&amp;str</code> in a struct without a lifetime parameter?</summary><div class="ans"><p>The struct must not outlive the string it points into. The lifetime parameter ties the two together so the compiler can reject a <code>Parser</code> that lives past its input. If that gets painful, store a <code>String</code> instead.</p></div></details>
+      <label class="done-toggle"><input type="checkbox" data-done="lifetimes"> Mark chapter as done</label>
+    </section>
+
+    <section class="chapter" id="modules" data-title="Modules and crates">
+      <header><span class="cnum">17</span><h2>Modules and crates</h2></header>
+      <p>A <strong>crate</strong> is a compilation unit: a binary (<code>src/main.rs</code>) or a library (<code>src/lib.rs</code>). Inside it, <strong>modules</strong> organise code. Everything is private unless marked <code>pub</code>.</p>
+<pre><code class="rs">// src/lib.rs
+pub mod y2026;           // loads src/y2026/mod.rs (or src/y2026.rs)
+
+// src/y2026/mod.rs
+pub mod day01;           // loads src/y2026/day01.rs
+
+// src/y2026/day01.rs
+pub fn part_one(input: &amp;str) -> u64 { helper(input) }
+fn helper(input: &amp;str) -> u64 { 0 }  // private to this module
+pub(crate) fn shared() { }          // visible inside this crate only</code></pre>
+<pre><code class="rs">use crate::y2026::day01;           // absolute path from the crate root
+use super::helper;                  // parent module
+use std::collections::{HashMap, HashSet};
+use itertools::Itertools;           // external crate from Cargo.toml</code></pre>
+      <div class="quirk"><strong>Quirk · <code>tests/</code> is a separate crate</strong><p>Files in <code>tests/</code> are integration tests. Each one compiles as its own crate that uses your library like any other user, so it only sees <code>pub</code> items. Import with the package name: <code>use advent_of_code_rust::y2026::day01::part_one;</code> (dashes become underscores).</p></div>
+      <div class="quirk"><strong>Quirk</strong><p>Creating a file does nothing until a parent declares it with <code>mod name;</code>. A <code>.rs</code> file that no module declares is never compiled.</p></div>
+      <details class="quiz"><summary>Can a child module use a private function from its parent?</summary><div class="ans"><p>Yes. Privacy hides items from the outside, not from descendants. A child can call <code>super::private_fn()</code>. The parent cannot see the child's private items.</p></div></details>
+      <label class="done-toggle"><input type="checkbox" data-done="modules"> Mark chapter as done</label>
+    </section>
+
+    <section class="chapter" id="testing" data-title="Testing">
+      <header><span class="cnum">18</span><h2>Testing</h2></header>
+<pre><code class="rs">pub fn add(a: i32, b: i32) -> i32 { a + b }
+
+#[cfg(test)]             // compiled only for `cargo test`
+mod tests {
+    use super::*;        // bring the parent's items, private ones too
+
+    #[test]
+    fn adds() {
+        assert_eq!(add(2, 2), 4);
+        assert_ne!(add(2, 2), 5);
+        assert!(add(1, 1) > 0, "sum should be positive");
+    }
+
+    #[test]
+    #[should_panic(expected = "overflow")]
+    fn overflows() { let _ = add(i32::MAX, 1); }
+
+    #[test]
+    fn parses() -> Result&lt;(), std::num::ParseIntError> {
+        assert_eq!("5".parse::&lt;i32>()?, 5);  // tests can use ?
+        Ok(())
+    }
+}</code></pre>
+      <h4>Parametrised tests with <code>rstest</code></h4>
+<pre><code class="rs">use rstest::rstest;
+
+#[rstest]
+#[case::small(2, 4)]
+#[case::zero(0, 0)]
+fn doubles(#[case] input: i32, #[case] expected: i32) {
+    assert_eq!(input * 2, expected);
+}</code></pre>
+<pre><code class="rs">cargo test                     // everything
+cargo test doubles             // tests whose name contains "doubles"
+cargo test -- --nocapture      // show println! output</code></pre>
+      <div class="quirk"><strong>Quirk</strong><p>Tests run in parallel threads by default, and their output is hidden unless they fail. Pass <code>-- --test-threads=1</code> if tests share a file or other state.</p></div>
+      <details class="quiz"><summary>Where do unit tests live, and where do integration tests live?</summary><div class="ans"><p>Unit tests sit in a <code>#[cfg(test)] mod tests</code> inside the file they test and can reach private items. Integration tests live in <code>tests/</code> and only see the public API.</p></div></details>
+      <label class="done-toggle"><input type="checkbox" data-done="testing"> Mark chapter as done</label>
+    </section>
+    </div>
+
+    <!-- ================= PART V ================= -->
+    <div class="part" data-part="Advanced"><div class="part-label"><span>Part V · Advanced</span><span>Chapters 19–22</span></div>
+
+    <section class="chapter" id="smart-pointers" data-title="Smart pointers">
+      <header><span class="cnum">19</span><h2>Smart pointers</h2></header>
+<pre><code class="rs">// Box&lt;T>: one owner, value on the heap. Needed for recursive types.
+enum Tree { Leaf(i32), Node(Box&lt;Tree>, Box&lt;Tree>) }
+
+// Rc&lt;T>: several owners, single thread, read-only. Counted references.
+use std::rc::Rc;
+let shared = Rc::new(vec![1, 2, 3]);
+let other = Rc::clone(&amp;shared);     // cheap: bumps a counter
+Rc::strong_count(&amp;shared);          // 2
+
+// RefCell&lt;T>: mutate through a shared reference, checked at runtime
+use std::cell::RefCell;
+let cell = RefCell::new(0);
+*cell.borrow_mut() += 1;
+println!("{}", cell.borrow());      // 1
+
+// Rc&lt;RefCell&lt;T>>: shared and mutable, e.g. graph nodes
+let node = Rc::new(RefCell::new(vec![]));
+let alias = Rc::clone(&amp;node);
+alias.borrow_mut().push(5);         // node sees [5]</code></pre>
+      <div class="quirk"><strong>Quirk · <code>RefCell</code> panics instead of failing to compile</strong>
+<pre><code class="rs">let c = RefCell::new(1);
+let a = c.borrow_mut();
+let b = c.borrow_mut();   // panic at runtime: already mutably borrowed</code></pre></div>
+      <div class="quirk"><strong>Quirk · <code>Rc</code> cycles leak</strong><p>Two <code>Rc</code>s pointing at each other never reach a count of zero. Use <code>Weak</code> for back-references, such as child to parent.</p></div>
+      <p class="rule">For graphs and grids, store nodes in a <code>Vec</code> and refer to them by index. It is simpler than <code>Rc&lt;RefCell&lt;..>></code> and the borrow checker stays out of your way.</p>
+      <details class="quiz"><summary>Why does <code>enum List { Cons(i32, List), Nil }</code> fail?</summary><div class="ans"><p>The type would contain itself, so its size is infinite. <code>Box&lt;List></code> has a fixed size (one pointer), which breaks the recursion.</p></div></details>
+      <label class="done-toggle"><input type="checkbox" data-done="smart-pointers"> Mark chapter as done</label>
+    </section>
+
+    <section class="chapter" id="concurrency" data-title="Concurrency">
+      <header><span class="cnum">20</span><h2>Concurrency</h2></header>
+      <p>The same ownership rules that prevent dangling pointers also prevent data races. If threaded code compiles, no two threads can write the same data at once.</p>
+<pre><code class="rs">use std::thread;
+use std::sync::{Arc, Mutex, mpsc};
+
+let handle = thread::spawn(move || 40 + 2);  // move: the thread owns its captures
+let answer = handle.join().unwrap();          // 42
+
+// Arc&lt;Mutex&lt;T>>: shared, mutable state across threads
+let counter = Arc::new(Mutex::new(0));
+let handles: Vec&lt;_> = (0..4).map(|_| {
+    let c = Arc::clone(&amp;counter);
+    thread::spawn(move || *c.lock().unwrap() += 1)
+}).collect();
+for h in handles { h.join().unwrap(); }
+// *counter.lock().unwrap() == 4
+
+// channels: send values from many producers to one consumer
+let (tx, rx) = mpsc::channel();
+thread::spawn(move || tx.send("done").unwrap());
+println!("{}", rx.recv().unwrap());</code></pre>
+      <h4>Scoped threads can borrow</h4>
+<pre><code class="rs">let data = vec![1, 2, 3, 4];
+let (left, right) = data.split_at(2);
+thread::scope(|s| {
+    s.spawn(|| left.iter().sum::&lt;i32>());   // borrows, no Arc needed
+    s.spawn(|| right.iter().sum::&lt;i32>());
+});   // all threads are joined here</code></pre>
+      <div class="quirk"><strong>Quirk · <code>Send</code> and <code>Sync</code></strong><p>These marker traits decide what may cross threads. <code>Rc</code> and <code>RefCell</code> are neither, so the compiler refuses to move them into <code>thread::spawn</code>. Their thread-safe versions are <code>Arc</code> and <code>Mutex</code>.</p></div>
+      <div class="quirk"><strong>Quirk · the lock is released on drop</strong><p><code>lock()</code> returns a guard. The mutex unlocks when the guard goes out of scope, so keep it in a small block.</p></div>
+      <details class="quiz"><summary>Why does <code>thread::spawn(|| println!("{}", v.len()))</code> fail when <code>v</code> is a local?</summary><div class="ans"><p>The thread might outlive the function, so it can't borrow <code>v</code>. Add <code>move</code> to give the thread ownership, or use <code>thread::scope</code> so the borrow provably ends in time.</p></div></details>
+      <label class="done-toggle"><input type="checkbox" data-done="concurrency"> Mark chapter as done</label>
+    </section>
+
+    <section class="chapter" id="macros" data-title="Macros">
+      <header><span class="cnum">21</span><h2>Macros</h2></header>
+      <p>A <code>!</code> after a name calls a macro. The compiler expands it into code before compiling. Use one when a function can't do the job.</p>
+<pre><code class="rs">// any number of arguments: functions take a fixed count
+println!("{} {}", a, b);
+let v = vec![1, 2, 3];
+
+// compile-time checks: a bad format string won't compile
+let s = format!("{x} + {y}", x = 1, y = 2);
+
+// code generation
+#[derive(Debug, Clone)]                        // derive macro, no `!`
+struct Point { x: i32, y: i32 }
+const INPUT: &amp;str = include_str!("input.txt"); // embeds the file at compile time
+
+// assertions and control flow
+assert_eq!(answer, 42);
+panic!("unexpected char: {c}");
+todo!();                                       // placeholder, panics if reached
+unreachable!("checked above");
+let x = dbg!(a * 2);                           // prints file:line and value to stderr, returns it</code></pre>
+      <h4>Writing your own</h4>
+<pre><code class="rs">macro_rules! square {
+    ($x:expr) => { $x * $x };
+}
+square!(3 + 1)   // 16: the macro sees the whole expression
+
+macro_rules! max_of {
+    ($x:expr) => { $x };
+    ($x:expr, $($rest:expr),+) => { std::cmp::max($x, max_of!($($rest),+)) };
+}
+max_of!(3, 9, 4)  // 9</code></pre>
+      <div class="quirk"><strong>Quirk</strong><p>Macros can be called with <code>()</code>, <code>[]</code> or <code>{}</code>: <code>vec![1]</code>, <code>vec!(1)</code> and <code>vec!{1}</code> are identical. Convention picks the bracket that looks like the output.</p></div>
+      <p class="rule">Write a function. Use a macro when you need variadic arguments, compile-time checks, or generated code.</p>
+      <details class="quiz"><summary>Why can <code>println!</code> reject <code>println!("{} {}", 1)</code> at compile time?</summary><div class="ans"><p>The macro parses the format string while expanding and counts the placeholders. A function would only see the string at runtime.</p></div></details>
+      <label class="done-toggle"><input type="checkbox" data-done="macros"> Mark chapter as done</label>
+    </section>
+
+    <section class="chapter" id="quirks" data-title="Quirks cheat sheet">
+      <header><span class="cnum">22</span><h2>Quirks cheat sheet</h2></header>
+      <p>The traps from every chapter in one table, plus where to go next.</p>
+      <div class="table-wrap"><table class="cheat">
+        <thead><tr><th>Surprise</th><th>What happens</th><th>Do this</th></tr></thead>
+        <tbody>
+          <tr><td><code>0usize - 1</code></td><td>Panics in debug, wraps in release</td><td><code>checked_sub</code>, <code>saturating_sub</code>, <code>abs_diff</code></td></tr>
+          <tr><td><code>-7 % 3</code></td><td><code>-1</code></td><td><code>rem_euclid</code> for wrap-around</td></tr>
+          <tr><td><code>-7i32.rem_euclid(3)</code></td><td>Parsed as <code>-(7.rem_euclid(3))</code></td><td>Parenthesise: <code>(-7i32)</code></td></tr>
+          <tr><td><code>300 as u8</code></td><td>Silently becomes <code>44</code></td><td><code>u8::try_from(x)</code></td></tr>
+          <tr><td><code>s.len()</code></td><td>Counts bytes</td><td><code>s.chars().count()</code></td></tr>
+          <tr><td><code>s[0]</code></td><td>Does not compile</td><td><code>s.as_bytes()[0]</code> or <code>s.chars().nth(0)</code></td></tr>
+          <tr><td><code>a + &amp;b</code></td><td>Moves <code>a</code></td><td><code>format!("{a}{b}")</code></td></tr>
+          <tr><td><code>v[i]</code> with <code>i: i32</code></td><td>Does not compile</td><td>Use <code>usize</code> for indexes</td></tr>
+          <tr><td><code>v[99]</code></td><td>Panics</td><td><code>v.get(99)</code> returns <code>Option</code></td></tr>
+          <tr><td><code>floats.sort()</code></td><td>Does not compile</td><td><code>sort_by(|a, b| a.total_cmp(b))</code></td></tr>
+          <tr><td>HashMap iteration</td><td>Random order</td><td><code>BTreeMap</code> or sort the keys</td></tr>
+          <tr><td><code>iter().map(..)</code> alone</td><td>Does nothing (lazy)</td><td>Consume it: <code>collect</code>, <code>for_each</code>, <code>sum</code></td></tr>
+          <tr><td><code>x * 2;</code> as last line</td><td>Returns <code>()</code></td><td>Drop the semicolon</td></tr>
+          <tr><td>Push while iterating</td><td>Borrow error</td><td>Collect changes, apply after</td></tr>
+          <tr><td>New <code>.rs</code> file ignored</td><td>Never compiled</td><td>Declare it: <code>mod name;</code></td></tr>
+          <tr><td>Trait method missing</td><td>"no method named …"</td><td>Import the trait: <code>use …::Trait;</code></td></tr>
+          <tr><td>Two <code>borrow_mut()</code></td><td>Runtime panic</td><td>Keep <code>RefCell</code> borrows short</td></tr>
+          <tr><td>Slow solution</td><td>Debug build</td><td><code>cargo run --release</code></td></tr>
+        </tbody>
+      </table></div>
+      <h4>Where to go next</h4>
+      <ul>
+        <li><strong>The Book</strong>, the official guide: <a href="https://doc.rust-lang.org/book/" target="_blank" rel="noopener">doc.rust-lang.org/book</a></li>
+        <li><strong>Rust by Example</strong>: <a href="https://doc.rust-lang.org/rust-by-example/" target="_blank" rel="noopener">doc.rust-lang.org/rust-by-example</a></li>
+        <li><strong>Rustlings</strong>, small exercises that fail until you fix them: <a href="https://github.com/rust-lang/rustlings" target="_blank" rel="noopener">github.com/rust-lang/rustlings</a></li>
+        <li>Topics this course skips: <code>async</code>/<code>await</code>, <code>unsafe</code>, procedural macros, and trait objects with generics in depth.</li>
+      </ul>
+      <label class="done-toggle"><input type="checkbox" data-done="quirks"> Mark chapter as done</label>
+    </section>
+    </div>
+  </main>
+</div>
+
+<script>
+(() => {
+  // --- syntax highlighting (small Rust tokenizer) ---
+  const KW = "as|break|const|continue|crate|dyn|else|enum|fn|for|if|impl|in|let|loop|match|mod|move|mut|pub|ref|return|self|Self|static|struct|super|trait|type|unsafe|use|where|while|true|false|cargo";
+  const re = new RegExp([
+    "(\\/\\/[^\\n]*)",                                   // 1 comment
+    "(b?\"(?:\\\\.|[^\"\\\\])*\")",                      // 2 string
+    "(b?'(?:\\\\.|[^'\\\\])')",                          // 3 char
+    "('[a-z_]+)",                                        // 4 lifetime / label
+    "(#!?\\[[^\\]]*\\])",                                // 5 attribute
+    "\\b([a-z_][a-z0-9_]*!)",                            // 6 macro
+    "\\b(" + KW + ")\\b",                                // 7 keyword
+    "\\b([A-Z][A-Za-z0-9_]*)\\b",                        // 8 type
+    "\\b(\\d[\\d_]*(?:\\.\\d+)?(?:[iu](?:8|16|32|64|128|size)|f32|f64)?)\\b" // 9 number
+  ].join("|"), "g");
+  const cls = [null, "c", "s", "s", "l", "a", "m", "k", "t", "n"];
+  const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  document.querySelectorAll("code.rs").forEach(el => {
+    const src = el.textContent;
+    let out = "", last = 0, m;
+    re.lastIndex = 0;
+    while ((m = re.exec(src))) {
+      out += esc(src.slice(last, m.index));
+      const g = m.findIndex((v, i) => i > 0 && v !== undefined);
+      out += `<span class="tk-${cls[g]}">${esc(m[0])}</span>`;
+      last = re.lastIndex;
+    }
+    el.innerHTML = out + esc(src.slice(last));
+  });
+
+  // --- chapter nav ---
+  const nav = document.getElementById("chapterNav");
+  const chapters = [...document.querySelectorAll("section.chapter")];
+  let html = "";
+  document.querySelectorAll(".part").forEach(part => {
+    html += `<h3>${part.dataset.part}</h3><ol>`;
+    part.querySelectorAll("section.chapter").forEach(sec => {
+      const n = sec.querySelector(".cnum").textContent;
+      html += `<li><a class="ch" href="#${sec.id}" data-id="${sec.id}"><span class="num">${n}</span><span>${sec.dataset.title}</span><span class="tick" aria-hidden="true"></span></a></li>`;
+    });
+    html += "</ol>";
+  });
+  nav.innerHTML = html;
+  const links = Object.fromEntries([...nav.querySelectorAll("a.ch")].map(a => [a.dataset.id, a]));
+
+  const rail = document.getElementById("rail"), btn = document.getElementById("menuBtn");
+  btn.addEventListener("click", () => { const o = rail.classList.toggle("open"); btn.setAttribute("aria-expanded", o); });
+  nav.addEventListener("click", e => { if (e.target.closest("a")) { rail.classList.remove("open"); btn.setAttribute("aria-expanded", "false"); } });
+
+  // --- progress (per-viewer, optional) ---
+  const KEY = "rust-from-zero-done";
+  let done = new Set();
+  try { done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]")); } catch (_) {}
+  const boxes = [...document.querySelectorAll("input[data-done]")];
+  const render = () => {
+    boxes.forEach(b => { b.checked = done.has(b.dataset.done); });
+    Object.entries(links).forEach(([id, a]) => a.classList.toggle("done", done.has(id)));
+    document.getElementById("progressText").textContent = `${done.size} of ${chapters.length} chapters done`;
+    document.getElementById("progressBar").style.width = (done.size / chapters.length * 100) + "%";
+  };
+  boxes.forEach(b => b.addEventListener("change", () => {
+    b.checked ? done.add(b.dataset.done) : done.delete(b.dataset.done);
+    try { localStorage.setItem(KEY, JSON.stringify([...done])); } catch (_) {}
+    render();
+  }));
+  render();
+
+  // --- active chapter highlight ---
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(en => {
+      if (en.isIntersecting) {
+        Object.values(links).forEach(a => a.classList.remove("active"));
+        links[en.target.id]?.classList.add("active");
+      }
+    });
+  }, { rootMargin: "-20% 0px -70% 0px" });
+  chapters.forEach(c => io.observe(c));
+})();
+</script>
